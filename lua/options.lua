@@ -1,11 +1,8 @@
 local set = vim.opt
-set.syntax = 'on'
 set.expandtab = true
 set.scrolloff = 8
 set.colorcolumn = '100'
-set.smarttab = true
 set.background = 'dark'
-set.nu = true
 set.rnu = true
 
 set.shiftwidth = 4
@@ -29,7 +26,7 @@ vim.api.nvim_create_user_command(
 
 -- ## Ltex language
 local function set_ltex_language(lang)
-    local clients = vim.lsp.get_active_clients({ name = "ltex_plus" })
+    local clients = vim.lsp.get_clients({ name = "ltex_plus" })
     if #clients == 0 then
         vim.notify("LTeX is not active for this buffer.", vim.log.levels.WARN)
         return
@@ -56,22 +53,19 @@ complete = function()
 end,
 })
 
-vim.cmd [[set noshowmode]]
+set.showmode = false
 set.ignorecase = true
 set.hlsearch = false
-set.incsearch = true
 set.smartcase = true
-set.fileencoding = 'utf-8'
 set.cursorline = true
 
 set.termguicolors = true
 
-set.hidden = true
 set.number = true
 
 vim.opt.numberwidth = 3
 vim.opt.statuscolumn = "%=%{v:virtnum < 1 ? (v:relnum ? v:relnum : v:lnum) : ''}%=%s"
-vim.opt.signcolumn = "yes:1"
+vim.opt.signcolumn = "yes"
 
 -- Transparent bg
 vim.api.nvim_set_hl(0, "Normal", { bg = "none" } )

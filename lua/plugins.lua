@@ -56,7 +56,6 @@ local specs = {
     gh("hrsh7th/cmp-nvim-lsp"),
     gh("hrsh7th/cmp-buffer"),
     gh("hrsh7th/cmp-path"),
-    gh("hrsh7th/cmp-cmdline"),
     gh("rafamadriz/friendly-snippets"),
     gh("L3MON4D3/LuaSnip"),
     gh("onsails/lspkind.nvim"),
@@ -90,10 +89,7 @@ require("catppuccin").load("frappe")
 
 -- HUD --
 -- {{{ Treesitter
-require("nvim-treesitter").setup({
-    highlight = { enable = true },
-    indent = { enable = true },
-})
+require("nvim-treesitter").setup()
 vim.api.nvim_create_autocmd("FileType", {
     callback = function(args)
         pcall(vim.treesitter.start, args.buf)
@@ -101,36 +97,7 @@ vim.api.nvim_create_autocmd("FileType", {
 })
 -- }}}
 -- {{{ Treesitter_Context
-require("treesitter-context").setup({
-    enable = true,
-    max_lines = 4,
-    trim_scope = "outer",
-    min_window_height = 0,
-    patterns = {
-        default = {
-            "class", "function", "method", "for", "while", "if",
-            "switch", "case", "interface", "struct", "enum",
-        },
-        tex = { "chapter", "section", "subsection", "subsubsection" },
-        haskell = { "adt" },
-        rust = { "impl_item" },
-        terraform = { "block", "object_elem", "attribute" },
-        scala = { "object_definition" },
-        vhdl = { "process_statement", "architecture_body", "entity_declaration" },
-        markdown = { "section" },
-        elixir = {
-            "anonymous_function", "arguments", "do_block", "list",
-            "map", "tuple", "quoted_content",
-        },
-        json = { "pair" },
-        typescript = { "export_statement" },
-        yaml = { "block_mapping_pair" },
-    },
-    exact_patterns = {},
-    zindex = 20,
-    mode = "cursor",
-    separator = nil,
-})
+require("treesitter-context").setup({ max_lines = 4 })
 -- }}}
 -- {{{ Nvim_Devicons
 require("nvim-web-devicons").setup({
@@ -140,7 +107,6 @@ require("nvim-web-devicons").setup({
             name = "Zsh",
         },
     },
-    color_icons = true,
     default = true,
 })
 -- }}}
@@ -148,12 +114,8 @@ require("nvim-web-devicons").setup({
 require("lualine").setup({
     options = {
         disabled_filetypes = { statusline = {'packer','NvimTree', "Avante", "AvanteInput", "AvanteSelectedFiles"} },
-        icons_enabled = true,
-        theme = 'auto',
         component_separators = { left = '', right = ''},
         section_separators = { left = '', right = ''},
-        always_divide_middle = true,
-        globalstatus = false,
         refresh = {
             statusline = 100,
             tabline = 100,
@@ -161,51 +123,21 @@ require("lualine").setup({
         }
     },
     sections = {
-        lualine_a = {'mode'},
-        lualine_b = {'branch', 'diff', 'diagnostics'},
-        lualine_c = {'filename'},
         lualine_x = {'encoding', 'fileformat', {'filetype', colored = false}},
-        lualine_y = {'progress'},
-        lualine_z = {'location'}
-    },
-    inactive_sections = {
-        lualine_a = {},
-        lualine_b = {},
-        lualine_c = {'filename'},
-        lualine_x = {'location'},
-        lualine_y = {},
-        lualine_z = {}
     },
     tabline = {
         lualine_a = {{
             'buffers',
-            show_filename_only = true,
-            hide_filename_extension = false,
-            show_modified_status = true,
             mode = 4, -- 0: name, 1: index, 2: name + index, 3: number, 4: name + number
             max_length = vim.o.columns * 2 / 3,
-            filetype_names = {
-                TelescopePrompt = 'Telescope',
-                dashboard = 'Dashboard',
-                packer = 'Packer',
-                fzf = 'FZF',
-                alpha = 'Alpha'
-            },
             symbols = {
                 modified = ' ●',
                 alternate_file = '',
                 directory =  '',
             },
         }},
-        lualine_b = {},
-        lualine_c = {},
-        lualine_x = {},
-        lualine_y = {},
         lualine_z = {'tabs'}
     },
-    winbar = {},
-    inactive_winbar = {},
-    extensions = {},
 })
 -- }}}
 -- {{{ indent-blankline
@@ -294,18 +226,11 @@ require("toggleterm").setup({
 -- }}}
 -- {{{ Nvim_Tree
 require("nvim-tree").setup({
-    log = {
-        enable = false,
-    },
     sort_by = "case_sensitive",
     actions = {
         open_file = {
             quit_on_open = true,
         },
-    },
-    update_focused_file = {
-        enable = false,
-        update_cwd = false,
     },
     view = {
         adaptive_size = true,
@@ -392,51 +317,15 @@ end
 -- {{{ gitsigns
 require('gitsigns').setup {
     signs = {
-        add          = { text = '┃' },
-        change       = { text = '┃' },
-        delete       = { text = '_' },
-        topdelete    = { text = '‾' },
-        changedelete = { text = '~' },
-        untracked    = { text = '┆' },
+        delete    = { text = '_' },
+        topdelete = { text = '‾' },
     },
     signs_staged = {
-        add          = { text = '┃' },
-        change       = { text = '┃' },
-        delete       = { text = '_' },
-        topdelete    = { text = '‾' },
-        changedelete = { text = '~' },
-        untracked    = { text = '┆' },
-    },
-    signs_staged_enable = true,
-    signcolumn = true,
-    numhl      = false,
-    linehl     = false,
-    word_diff  = false,
-    watch_gitdir = {
-        follow_files = true
-    },
-    auto_attach = true,
-    attach_to_untracked = false,
-    current_line_blame = false,
-    current_line_blame_opts = {
-        virt_text = true,
-        virt_text_pos = 'eol',
-        delay = 1000,
-        ignore_whitespace = false,
-        virt_text_priority = 100,
-        use_focus = true,
+        delete    = { text = '_' },
+        topdelete = { text = '‾' },
+        untracked = { text = '┆' },
     },
     current_line_blame_formatter = '<author>, <author_time:%R> - <summary>',
-    sign_priority = 6,
-    update_debounce = 100,
-    status_formatter = nil,
-    max_file_length = 40000,
-    preview_config = {
-        style = 'minimal',
-        relative = 'cursor',
-        row = 0,
-        col = 1
-    },
 }
 -- }}}
 
@@ -445,13 +334,7 @@ require('gitsigns').setup {
 require('render-markdown').setup({})
 -- }}}
 -- {{{ markdown-preview (preview on browser)
-require("mdkite").setup({
-    instance_mode = "takeover",  -- "takeover" (one tab) or "multi" (tab per instance)
-    port = 0,                    -- 0 = auto (8421 for takeover, OS-assigned for multi)
-    open_browser = true,
-    default_theme = "dark",
-    debounce_ms = 300,
-})
+require("mdkite").setup()
 -- }}}
 
 -- Formatting --
@@ -464,7 +347,10 @@ require("conform").setup({
         html = { { "prettierd", "prettier" } },
         css = { { "prettierd", "prettier" } },
         xml = { { "xmlformatter" } },
-        c = { { "clangd", "clang-format" } },
+        c = { "clang-format" },
+        cpp = { "clang-format" },
+        h = { "clang-format" },
+        hpp = { "clang-format" },
     },
 })
 

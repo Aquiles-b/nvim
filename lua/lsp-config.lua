@@ -123,25 +123,13 @@ vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
 vim.keymap.set('n', '<F4>', vim.lsp.buf.code_action, opts)
 vim.keymap.set('v', '<F4>', vim.lsp.buf.code_action, opts)
 
-require("conform").setup({
-  formatters_by_ft = {
-    cpp = { "clang-format" },
-    c   = { "clang-format" },
-    h   = { "clang-format" },
-    hpp = { "clang-format" },
-  },
-})
-
 vim.keymap.set({ "n", "v" }, "þ", function()
   require("conform").format({ async = true })
-end, { noremap = true, silent = true })-----------------------------------------
+end, { noremap = true, silent = true })
 
-local on_attach = function(client, bufnr)
-end
+-----------------------------------------
 
-require("mason-lspconfig").setup({
-    automatic_enable = true,
-})
+require("mason-lspconfig").setup()
 
 -- Manual config
 vim.lsp.config("c3_lsp", {
