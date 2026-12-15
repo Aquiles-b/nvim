@@ -1,21 +1,8 @@
 -- vim:foldmethod=marker:foldlevel=0
+-- Plugin management with the builtin `vim.pack` (Neovim 0.12+).
+-- Update plugins: `:lua vim.pack.update()`; lockfile: nvim-pack-lock.json
 
--- {{{ Lazy.nvim bootstrap
-local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
-if not vim.loop.fs_stat(lazypath) then
-    vim.fn.system({
-        "git",
-        "clone",
-        "--filter=blob:none",
-        "https://github.com/folke/lazy.nvim.git",
-        "--branch=stable", -- latest stable release
-        lazypath,
-    })
-end
-vim.opt.rtp:prepend(lazypath)
-local ok, lazy = pcall(require, 'lazy')
-if not ok then return end
--- }}}
+local gh = function(repo) return "https://github.com/" .. repo end
 
 local shell
 if vim.fn.has("win32") == 1 then
@@ -29,639 +16,457 @@ end
 -- '/usr/bin/nvim-linux-x86_64.appimage --cmd "let g:ai_enabled = v:true"'
 local ai_enabled = vim.g.ai_enabled == true
 
-lazy.setup({
-    -- Colorschemes --
-    -- {{{ Catppuccin
-    {
-        "catppuccin/nvim", 
-        lazy = false,
-        priority = 1000,
-        config = function()
-            require("catppuccin").load("frappe")
-        end,
-    },
-    -- }}}
+-- {{{ Build hooks (must be registered before vim.pack.add)
+vim.api.nvim_create_autocmd("PackChanged", {
+    callback = function(ev)
+        local name, kind = ev.data.spec.name, ev.data.kind
+        if name == "nvim-treesitter" and (kind == "install" or kind == "update") then
+            if not ev.data.active then vim.cmd.packadd("nvim-treesitter") end
+            pcall(vim.cmd, "TSUpdate")
+        end
+    end,
+})
+-- }}}
 
-    -- HUD --
-    -- {{{ Treesitter
-    {
-        "nvim-treesitter/nvim-treesitter",
-        build = ":TSUpdate",
-        config = function()
-            require("nvim-treesitter").setup({
-                highlight = { enable = true },
-                indent = { enable = true },
-            })
-            vim.api.nvim_create_autocmd("FileType", {
-                callback = function(args)
-                    pcall(vim.treesitter.start, args.buf)
-                end,
-            })
-        end,
-    },
-    -- }}}
-    -- {{{ Treesitter_Context
-    {
-        "nvim-treesitter/nvim-treesitter-context",
-        event = "VeryLazy",
-        opts = {
-            enable = true, -- Enable this plugin (Can be enabled/disabled later via commands)
-            max_lines = 4, -- How many lines the window should span. Values <= 0 mean no limit.
-            trim_scope = "outer", -- Which context lines to discard if `max_lines` is exceeded. Choices: 'inner', 'outer'
-            min_window_height = 0, -- Minimum editor window height to enable context. Values <= 0 mean no limit.
-            patterns = {
-                -- Match patterns for TS nodes. These get wrapped to match at word boundaries.
-                -- For all filetypes
-                -- Note that setting an entry here replaces all other patterns for this entry.
-                -- By setting the 'default' entry below, you can control which nodes you want to
-                -- appear in the context window.
-                default = {
-                    "class",
-                    "function",
-                    "method",
-                    "for",
-                    "while",
-                    "if",
-                    "switch",
-                    "case",
-                    "interface",
-                    "struct",
-                    "enum",
-                },
-                -- Patterns for specific filetypes
-                -- If a pattern is missing, *open a PR* so everyone can benefit.
-                tex = {
-                    "chapter",
-                    "section",
-                    "subsection",
-                    "subsubsection",
-                },
-                haskell = {
-                    "adt",
-                },
-                rust = {
-                    "impl_item",
-                },
-                terraform = {
-                    "block",
-                    "object_elem",
-                    "attribute",
-                },
-                scala = {
-                    "object_definition",
-                },
-                vhdl = {
-                    "process_statement",
-                    "architecture_body",
-                    "entity_declaration",
-                },
-                markdown = {
-                    "section",
-                },
-                elixir = {
-                    "anonymous_function",
-                    "arguments",
-                    "do_block",
-                    "list",
-                    "map",
-                    "tuple",
-                    "quoted_content",
-                },
-                json = {
-                    "pair",
-                },
-                typescript = {
-                    "export_statement",
-                },
-                yaml = {
-                    "block_mapping_pair",
-                },
-            },
-            exact_patterns = {
-                -- Example for a specific filetype with Lua patterns
-                -- Treat patterns.rust as a Lua pattern (i.e "^impl_item$" will
-                -- exactly match "impl_item" only)
-                -- rust = true,
-            },
+-- Globals read by plugins at load time
+vim.g.vimtex_view_general_options = '-reuse-instance @pdf'
 
-            -- [!] The options below are exposed but shouldn't require your attention,
-            --     you can safely ignore them.
+-- {{{ Plugin list
+local specs = {
+    { src = gh("catppuccin/nvim"), name = "catppuccin" },
 
-            zindex = 20, -- The Z-index of the context window
-            mode = "cursor", -- Line used to calculate context. Choices: 'cursor', 'topline'
-            -- Separator between context and content. Should be a single character string, like '-'.
-            -- When separator is set, the context will only show up when there are at least 2 lines above cursorline.
-            separator = nil,
+    { src = gh("nvim-treesitter/nvim-treesitter"), version = "main" },
+    gh("nvim-treesitter/nvim-treesitter-context"),
+    gh("nvim-lualine/lualine.nvim"),
+    gh("nvim-tree/nvim-web-devicons"),
+    gh("lukas-reineke/indent-blankline.nvim"),
+
+    gh("nvim-lua/plenary.nvim"),
+    gh("nvim-telescope/telescope.nvim"),
+    { src = gh("nvim-telescope/telescope-live-grep-args.nvim"), version = vim.version.range("^1.0.0") },
+    { src = gh("akinsho/toggleterm.nvim"), version = vim.version.range("*") },
+    { src = gh("nvim-tree/nvim-tree.lua"), version = vim.version.range("*") },
+
+    gh("terrortylor/nvim-comment"),
+    gh("windwp/nvim-autopairs"),
+    gh("folke/snacks.nvim"),
+
+    gh("hrsh7th/nvim-cmp"),
+    gh("saadparwaiz1/cmp_luasnip"),
+    gh("hrsh7th/cmp-nvim-lsp"),
+    gh("hrsh7th/cmp-buffer"),
+    gh("hrsh7th/cmp-path"),
+    gh("hrsh7th/cmp-cmdline"),
+    gh("rafamadriz/friendly-snippets"),
+    gh("L3MON4D3/LuaSnip"),
+    gh("onsails/lspkind.nvim"),
+    gh("williamboman/mason.nvim"),
+    gh("williamboman/mason-lspconfig.nvim"),
+    gh("neovim/nvim-lspconfig"),
+
+    gh("stevearc/conform.nvim"),
+    gh("lewis6991/gitsigns.nvim"),
+    gh("lervag/vimtex"),
+
+    gh("echasnovski/mini.nvim"),
+    gh("MeanderingProgrammer/render-markdown.nvim"),
+    gh("selimacerbas/live-server.nvim"),
+    gh("selimacerbas/markdown-preview.nvim"),
+
+    gh("kdheepak/lazygit.nvim"),
+}
+
+if ai_enabled then
+    table.insert(specs, gh("zbirenbaum/copilot.lua"))
+end
+
+vim.pack.add(specs, { confirm = false })
+-- }}}
+
+-- Colorschemes --
+-- {{{ Catppuccin
+require("catppuccin").load("frappe")
+-- }}}
+
+-- HUD --
+-- {{{ Treesitter
+require("nvim-treesitter").setup({
+    highlight = { enable = true },
+    indent = { enable = true },
+})
+vim.api.nvim_create_autocmd("FileType", {
+    callback = function(args)
+        pcall(vim.treesitter.start, args.buf)
+    end,
+})
+-- }}}
+-- {{{ Treesitter_Context
+require("treesitter-context").setup({
+    enable = true,
+    max_lines = 4,
+    trim_scope = "outer",
+    min_window_height = 0,
+    patterns = {
+        default = {
+            "class", "function", "method", "for", "while", "if",
+            "switch", "case", "interface", "struct", "enum",
         },
-    },
-    -- }}}
-    -- {{{ Lualine
-    {
-        'nvim-lualine/lualine.nvim',
-        opts = {
-            options = {
-                disabled_filetypes = { statusline = {'packer','NvimTree', "Avante", "AvanteInput", "AvanteSelectedFiles"} },
-                icons_enabled = true,
-                theme = 'auto',
-                component_separators = { left = '', right = ''},
-                section_separators = { left = '', right = ''},
-                always_divide_middle = true,
-                globalstatus = false,
-                refresh = {
-                    statusline = 100,
-                    tabline = 100,
-                    winbar = 100,
-                }
-            },
-            sections = {
-                lualine_a = {'mode'},
-                lualine_b = {'branch', 'diff', 'diagnostics'},
-                lualine_c = {'filename'},
-                lualine_x = {'encoding', 'fileformat', {'filetype', colored = false}},
-                lualine_y = {'progress'},
-                lualine_z = {'location'}
-            },
-            inactive_sections = {
-                lualine_a = {},
-                lualine_b = {},
-                lualine_c = {'filename'},
-                lualine_x = {'location'},
-                lualine_y = {},
-                lualine_z = {}
-            },
-            tabline = {
-                lualine_a = {{
-                    'buffers',
-                    show_filename_only = true,   -- Shows shortened relative path when set to false.
-                    hide_filename_extension = false,   -- Hide filename extension when set to true.
-                    show_modified_status = true, -- Shows indicator when the buffer is modified.
-                    mode = 4, 
-                    -- 0: Shows buffer name
-                    -- 1: Shows buffer index
-                    -- 2: Shows buffer name + buffer index
-                    -- 3: Shows buffer number
-                    -- 4: Shows buffer name + buffer number
-                    max_length = vim.o.columns * 2 / 3, -- Maximum width of buffers component,
-                    -- it can also be a function that returns
-                    -- the value of `max_length` dynamically.
-                    filetype_names = {
-                        TelescopePrompt = 'Telescope',
-                        dashboard = 'Dashboard',
-                        packer = 'Packer',
-                        fzf = 'FZF',
-                        alpha = 'Alpha'
-                    }, -- Shows specific buffer name for that filetype ( { `filetype` = `buffer_name`, ... } )
-                    symbols = {
-                        modified = ' ●',      -- Text to show when the buffer is modified
-                        alternate_file = '', -- Text to show to identify the alternate file
-                        directory =  '',     -- Text to show when the buffer is a directory
-                    },
-                },
-            },
-            lualine_b = {},
-            lualine_c = {},
-            lualine_x = {},
-            lualine_y = {},
-            lualine_z = {'tabs'}
+        tex = { "chapter", "section", "subsection", "subsubsection" },
+        haskell = { "adt" },
+        rust = { "impl_item" },
+        terraform = { "block", "object_elem", "attribute" },
+        scala = { "object_definition" },
+        vhdl = { "process_statement", "architecture_body", "entity_declaration" },
+        markdown = { "section" },
+        elixir = {
+            "anonymous_function", "arguments", "do_block", "list",
+            "map", "tuple", "quoted_content",
         },
-        winbar = {},
-        inactive_winbar = {},
-        extensions = {},
-
+        json = { "pair" },
+        typescript = { "export_statement" },
+        yaml = { "block_mapping_pair" },
     },
-},
+    exact_patterns = {},
+    zindex = 20,
+    mode = "cursor",
+    separator = nil,
+})
 -- }}}
 -- {{{ Nvim_Devicons
-{
-    "nvim-tree/nvim-web-devicons",
-    lazy = true,
-    opts = {
-        override = {
-            zsh = {
-                icon = "",
-                name = "Zsh",
-            },
+require("nvim-web-devicons").setup({
+    override = {
+        zsh = {
+            icon = "",
+            name = "Zsh",
         },
-        color_icons = true,
-        default = true,
     },
-},
+    color_icons = true,
+    default = true,
+})
+-- }}}
+-- {{{ Lualine
+require("lualine").setup({
+    options = {
+        disabled_filetypes = { statusline = {'packer','NvimTree', "Avante", "AvanteInput", "AvanteSelectedFiles"} },
+        icons_enabled = true,
+        theme = 'auto',
+        component_separators = { left = '', right = ''},
+        section_separators = { left = '', right = ''},
+        always_divide_middle = true,
+        globalstatus = false,
+        refresh = {
+            statusline = 100,
+            tabline = 100,
+            winbar = 100,
+        }
+    },
+    sections = {
+        lualine_a = {'mode'},
+        lualine_b = {'branch', 'diff', 'diagnostics'},
+        lualine_c = {'filename'},
+        lualine_x = {'encoding', 'fileformat', {'filetype', colored = false}},
+        lualine_y = {'progress'},
+        lualine_z = {'location'}
+    },
+    inactive_sections = {
+        lualine_a = {},
+        lualine_b = {},
+        lualine_c = {'filename'},
+        lualine_x = {'location'},
+        lualine_y = {},
+        lualine_z = {}
+    },
+    tabline = {
+        lualine_a = {{
+            'buffers',
+            show_filename_only = true,
+            hide_filename_extension = false,
+            show_modified_status = true,
+            mode = 4, -- 0: name, 1: index, 2: name + index, 3: number, 4: name + number
+            max_length = vim.o.columns * 2 / 3,
+            filetype_names = {
+                TelescopePrompt = 'Telescope',
+                dashboard = 'Dashboard',
+                packer = 'Packer',
+                fzf = 'FZF',
+                alpha = 'Alpha'
+            },
+            symbols = {
+                modified = ' ●',
+                alternate_file = '',
+                directory =  '',
+            },
+        }},
+        lualine_b = {},
+        lualine_c = {},
+        lualine_x = {},
+        lualine_y = {},
+        lualine_z = {'tabs'}
+    },
+    winbar = {},
+    inactive_winbar = {},
+    extensions = {},
+})
 -- }}}
 -- {{{ indent-blankline
-{
-    "lukas-reineke/indent-blankline.nvim",
-    main='ibl',
-    config = function()
-        require("ibl").setup ({
-            scope = {
-                show_start = false,
-                show_end = false,
-                highlight = { "Function", "Label"},
-            },
-            whitespace = {
-                remove_blankline_trail = false,
-
-            },
-            exclude = { filetypes = { "txt" } },
-        })
-    end
-},
+require("ibl").setup({
+    scope = {
+        show_start = false,
+        show_end = false,
+        highlight = { "Function", "Label"},
+    },
+    whitespace = {
+        remove_blankline_trail = false,
+    },
+    exclude = { filetypes = { "txt" } },
+})
 -- }}}
 
 -- Navigation --
 -- {{{ Telescope
-{
-    'nvim-telescope/telescope.nvim',
-    event = "VeryLazy",
-    dependencies = {
-        "nvim-lua/plenary.nvim",
-        { "nvim-telescope/telescope-live-grep-args.nvim", version = "^1.0.0" },
-    },
-    config = function()
-        local telescope = require("telescope")
-        local telescopeConfig = require("telescope.config")
-        
-        -- Clona a configuração padrão do ripgrep
-        local vimgrep_arguments = { unpack(telescopeConfig.values.vimgrep_arguments) }
-        
-        -- Não respeita .gitignore
-        table.insert(vimgrep_arguments, "--no-ignore")
-        
-        -- Busca em arquivos ocultos/dotfiles
-        table.insert(vimgrep_arguments, "--hidden")
-        
-        -- Exclui diretórios específicos
-        table.insert(vimgrep_arguments, "--glob")
-        table.insert(vimgrep_arguments, "!**/.git/*")
-        table.insert(vimgrep_arguments, "--glob")
-        table.insert(vimgrep_arguments, "!**/venv/*")
-        table.insert(vimgrep_arguments, "--glob")
-        table.insert(vimgrep_arguments, "!**/.venv/*")
-        
-        -- Segue links simbólicos
-        table.insert(vimgrep_arguments, "-L")
-        
-        -- Setup do Telescope
-        telescope.setup({
-            defaults = {
-                vimgrep_arguments = vimgrep_arguments,
-                file_ignore_patterns = {},  -- Remove padrões extras de ignorar
+do
+    local telescope = require("telescope")
+    local telescopeConfig = require("telescope.config")
 
-               path_display = function(opts, path)
-                    -- Remove o diretório de busca do path (mostra relativo)
-                    local cwd = vim.fn.getcwd()
-                    local relative_path = path:gsub("^" .. cwd .. "/", "")
-                    
-                    -- Divide o path em partes
-                    local parts = vim.split(relative_path, "/")
-                    
-                    -- Se o path for curto, mostra completo
-                    if #parts <= 3 then
-                        return relative_path
-                    end
-                    
-                    -- Mostra: primeiro_dir/.../ultimo_dir/arquivo
-                    local first = parts[1]
-                    local last_dir = parts[#parts - 1]
-                    local file = parts[#parts]
-                    
-                    return first .. "/.../" .. last_dir .. "/" .. file
-                end,
+    -- Clona a configuração padrão do ripgrep
+    local vimgrep_arguments = { unpack(telescopeConfig.values.vimgrep_arguments) }
+
+    -- Não respeita .gitignore
+    table.insert(vimgrep_arguments, "--no-ignore")
+
+    -- Busca em arquivos ocultos/dotfiles
+    table.insert(vimgrep_arguments, "--hidden")
+
+    -- Exclui diretórios específicos
+    table.insert(vimgrep_arguments, "--glob")
+    table.insert(vimgrep_arguments, "!**/.git/*")
+    table.insert(vimgrep_arguments, "--glob")
+    table.insert(vimgrep_arguments, "!**/venv/*")
+    table.insert(vimgrep_arguments, "--glob")
+    table.insert(vimgrep_arguments, "!**/.venv/*")
+
+    -- Segue links simbólicos
+    table.insert(vimgrep_arguments, "-L")
+
+    telescope.setup({
+        defaults = {
+            vimgrep_arguments = vimgrep_arguments,
+            file_ignore_patterns = {},
+
+            path_display = function(opts, path)
+                -- Remove o diretório de busca do path (mostra relativo)
+                local cwd = vim.fn.getcwd()
+                local relative_path = path:gsub("^" .. cwd .. "/", "")
+
+                local parts = vim.split(relative_path, "/")
+
+                -- Se o path for curto, mostra completo
+                if #parts <= 3 then
+                    return relative_path
+                end
+
+                -- Mostra: primeiro_dir/.../ultimo_dir/arquivo
+                local first = parts[1]
+                local last_dir = parts[#parts - 1]
+                local file = parts[#parts]
+
+                return first .. "/.../" .. last_dir .. "/" .. file
+            end,
+        },
+        pickers = {
+            find_files = {
+                find_command = { "rg", "--files", "--no-ignore", "--hidden", "--glob", "!**/.git/*", "--glob", "!**/venv/*", "--glob", "!**/.venv/*", "-L" },
             },
-            pickers = {
-                find_files = {
-                    find_command = { "rg", "--files", "--no-ignore", "--hidden", "--glob", "!**/.git/*", "--glob", "!**/venv/*", "--glob", "!**/.venv/*", "-L" },
-                },
-            },
-        })
-        
-        -- Carrega a extensão live_grep_args
-        telescope.load_extension("live_grep_args")
-    end
-},
+        },
+    })
+
+    telescope.load_extension("live_grep_args")
+end
 -- }}}
 -- {{{ toggleterm
-{
-    "akinsho/toggleterm.nvim",
-    version = "*",
-
-    opts = {
-        direction = "float",
-        float_opts = {
-            border = "single",
-        },
-        shell = shell,
+require("toggleterm").setup({
+    direction = "float",
+    float_opts = {
+        border = "single",
     },
-},
+    shell = shell,
+})
 -- }}}
 -- {{{ Nvim_Tree
-{
-    "nvim-tree/nvim-tree.lua",
-    version = "*",
-    lazy = false,
-    dependencies = {
-        "nvim-tree/nvim-web-devicons",
+require("nvim-tree").setup({
+    log = {
+        enable = false,
     },
-    config = function()
-        require("nvim-tree").setup({
-            log = {
-                enable = false,
-            },
-            sort_by = "case_sensitive",
-            actions = {
-                open_file = {
-                    quit_on_open = true,
+    sort_by = "case_sensitive",
+    actions = {
+        open_file = {
+            quit_on_open = true,
+        },
+    },
+    update_focused_file = {
+        enable = false,
+        update_cwd = false,
+    },
+    view = {
+        adaptive_size = true,
+    },
+    filters = {
+        custom = { "^.git$", "^node_modules$" },
+    },
+    git = {
+        enable = false,
+    },
+    renderer = {
+        symlink_destination = false,
+        icons = {
+            glyphs = {
+                symlink = "",
+                folder = {
+                    symlink = "",
+                    symlink_open = "",
                 },
             },
-            update_focused_file = {
-                enable = false,
-                update_cwd = false,
-            },
-            view = {
-                adaptive_size = true,
-            },
-            filters = {
-                custom = { "^.git$", "^node_modules$" },
-            },
-            git = {
-                enable = false,
-            },
-            renderer = {
-                symlink_destination = false,
-                icons = {
-                    glyphs = {
-                        symlink = "",
-                        folder = {
-                            symlink = "",
-                            symlink_open = "",
-                        },
-                    },
-                },
-            },
-            diagnostics = {
-                enable = true,
-                show_on_dirs = false,
-                debounce_delay = 50,
-                icons = {
-                    hint = "│",
-                    info = "│",
-                    warning = "│",
-                    error = "│",
-                },
-            },
-        })
-    end,
-},
+        },
+    },
+    diagnostics = {
+        enable = true,
+        show_on_dirs = false,
+        debounce_delay = 50,
+        icons = {
+            hint = "│",
+            info = "│",
+            warning = "│",
+            error = "│",
+        },
+    },
+})
 --}}}
 
 -- Auto actions --
 -- {{{ nvim-comment
-{
-    "terrortylor/nvim-comment",
-    config = function()
-        require('nvim_comment').setup({
-            comment_empty = false,
-        })
-    end,
-},
+require('nvim_comment').setup({
+    comment_empty = false,
+})
 -- }}}
 -- {{{ autopairs
-{ 
-    "windwp/nvim-autopairs",
-    config = function()
-        require("nvim-autopairs").setup()
-    end,
-},
+require("nvim-autopairs").setup()
 -- }}}
 
 -- QoL
 -- {{{ Snacks
-{
-    "folke/snacks.nvim",
-    priority = 1000,
-    lazy = false,
-    opts = {
-        bigfile = { enabled = true },
-        quickfile = { enabled = true },
-        words = { enabled = true },
-
-    },
-},
+require("snacks").setup({
+    bigfile = { enabled = true },
+    quickfile = { enabled = true },
+    words = { enabled = true },
+})
 -- }}}
 
 -- Autocompletion --
 -- {{{ copilot
-{
-    "zbirenbaum/copilot.lua",
-    cond = ai_enabled,
-    cmd = "Copilot",
-    event = "InsertEnter",
+if ai_enabled then
+    require("copilot").setup({
+        panel = {
+            enabled = false,
+        },
 
-    config = function()
-        require("copilot").setup({
-            panel = {
-                enabled = false,
+        suggestion = {
+            enabled = true,
+            auto_trigger = true,
+
+            hide_during_completion = false,
+
+            keymap = {
+                accept = "<A-m>",
+                accept_word = "<A-M>",
+                accept_line = "<A-l>",
+                next = "<A-.>",
+                prev = "<A-,>",
+                dismiss = "<A-n>",
             },
-
-            suggestion = {
-                enabled = true,
-                auto_trigger = true,
-
-                hide_during_completion = false,
-
-                keymap = {
-                    accept = "<A-m>",
-                    accept_word = "<A-M>",
-                    accept_line = "<A-l>",
-                    next = "<A-.>",
-                    prev = "<A-,>",
-                    dismiss = "<A-n>",
-                },
-            },
-        })
-    end,
-},
+        },
+    })
+end
 -- }}}
--- {{{ LSP + CMP + Mason
-{"hrsh7th/nvim-cmp",
-dependencies = {
-    { "saadparwaiz1/cmp_luasnip" },
-    { 'hrsh7th/cmp-nvim-lsp' },
-    { 'hrsh7th/cmp-buffer' },
-    { 'hrsh7th/cmp-path' },
-    { 'hrsh7th/cmp-cmdline' },
-    { 'rafamadriz/friendly-snippets' },
-    {"L3MON4D3/LuaSnip", dependencies = { "rafamadriz/friendly-snippets" }},
-},
-        },
-        {"onsails/lspkind.nvim"},
-        {"williamboman/mason.nvim"},
-        {"williamboman/mason-lspconfig.nvim"},
-        {"neovim/nvim-lspconfig"},
-        -- }}}
-
--- Formatting --
-        -- {{{ conform
-        {
-            'stevearc/conform.nvim',
-            opts = {},
-        },
-        -- }}}
 
 -- Git ---
 -- {{{ gitsigns
-{
-    'lewis6991/gitsigns.nvim',
-    config = function()
-        require('gitsigns').setup {
-            signs = {
-                add          = { text = '┃' },
-                change       = { text = '┃' },
-                delete       = { text = '_' },
-                topdelete    = { text = '‾' },
-                changedelete = { text = '~' },
-                untracked    = { text = '┆' },
-            },
-            signs_staged = {
-                add          = { text = '┃' },
-                change       = { text = '┃' },
-                delete       = { text = '_' },
-                topdelete    = { text = '‾' },
-                changedelete = { text = '~' },
-                untracked    = { text = '┆' },
-            },
-            signs_staged_enable = true,
-            signcolumn = true,
-            numhl      = false,
-            linehl     = false,
-            word_diff  = false,
-            watch_gitdir = {
-                follow_files = true
-            },
-            auto_attach = true,
-            attach_to_untracked = false,
-            current_line_blame = false,
-            current_line_blame_opts = {
-                virt_text = true,
-                virt_text_pos = 'eol',
-                delay = 1000,
-                ignore_whitespace = false,
-                virt_text_priority = 100,
-                use_focus = true,
-            },
-            current_line_blame_formatter = '<author>, <author_time:%R> - <summary>',
-            sign_priority = 6,
-            update_debounce = 100,
-            status_formatter = nil,
-            max_file_length = 40000,
-            preview_config = {
-                style = 'minimal',
-                relative = 'cursor',
-                row = 0,
-                col = 1
-            },
-        }
-    end,
-},
--- }}}
--- {{{ Diff.nvim
--- {
---     "esmuellert/vscode-diff.nvim",
---     dependencies = { "MunifTanjim/nui.nvim" },
--- },
--- }}}
-
--- Latex -- 
--- {{{ Vimtex
-{
-    "lervag/vimtex",
-    lazy = false,
-    init = function()
-        -- vim.g.vimtex_view_general_viewer = 'sumatraPDF'
-        vim.g.vimtex_view_general_options = '-reuse-instance @pdf'
-    end
-},
+require('gitsigns').setup {
+    signs = {
+        add          = { text = '┃' },
+        change       = { text = '┃' },
+        delete       = { text = '_' },
+        topdelete    = { text = '‾' },
+        changedelete = { text = '~' },
+        untracked    = { text = '┆' },
+    },
+    signs_staged = {
+        add          = { text = '┃' },
+        change       = { text = '┃' },
+        delete       = { text = '_' },
+        topdelete    = { text = '‾' },
+        changedelete = { text = '~' },
+        untracked    = { text = '┆' },
+    },
+    signs_staged_enable = true,
+    signcolumn = true,
+    numhl      = false,
+    linehl     = false,
+    word_diff  = false,
+    watch_gitdir = {
+        follow_files = true
+    },
+    auto_attach = true,
+    attach_to_untracked = false,
+    current_line_blame = false,
+    current_line_blame_opts = {
+        virt_text = true,
+        virt_text_pos = 'eol',
+        delay = 1000,
+        ignore_whitespace = false,
+        virt_text_priority = 100,
+        use_focus = true,
+    },
+    current_line_blame_formatter = '<author>, <author_time:%R> - <summary>',
+    sign_priority = 6,
+    update_debounce = 100,
+    status_formatter = nil,
+    max_file_length = 40000,
+    preview_config = {
+        style = 'minimal',
+        relative = 'cursor',
+        row = 0,
+        col = 1
+    },
+}
 -- }}}
 
 -- Markdown --
 -- {{{ render-markdown
-{
-    'MeanderingProgrammer/render-markdown.nvim',
-    dependencies = { 'nvim-treesitter/nvim-treesitter', 'echasnovski/mini.nvim' }, -- if you use the mini.nvim suite
-    -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'echasnovski/mini.icons' }, -- if you use standalone mini plugins
-    -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' }, -- if you prefer nvim-web-devicons
-    ---@module 'render-markdown'
-    ---@type render.md.UserConfig
-    opts = {
-        file_types = { "markdown", "Avante" },
-    },
-    config = function()
-        require('render-markdown').setup({})
-    end,
-},
+require('render-markdown').setup({})
 -- }}}
 -- {{{ markdown-preview (preview on browser)
-{
-    "selimacerbas/markdown-preview.nvim",
-    dependencies = { "selimacerbas/live-server.nvim" },
-    config = function()
-        require("mdkite").setup({
-            -- all optional; sane defaults shown
-            instance_mode = "takeover",  -- "takeover" (one tab) or "multi" (tab per instance)
-            port = 0,                    -- 0 = auto (8421 for takeover, OS-assigned for multi)
-            open_browser = true,
-            default_theme = "dark",      -- "dark" or "light"; initial preview theme
-            debounce_ms = 300,
-        })
-    end,
-},
+require("mdkite").setup({
+    instance_mode = "takeover",  -- "takeover" (one tab) or "multi" (tab per instance)
+    port = 0,                    -- 0 = auto (8421 for takeover, OS-assigned for multi)
+    open_browser = true,
+    default_theme = "dark",
+    debounce_ms = 300,
+})
 -- }}}
 
+-- Formatting --
 -- {{{ Conform
-{
-    'stevearc/conform.nvim',
-    config = function ()
-        require("conform").setup({
-            formatters_by_ft = {
-                lua = { "stylua" },
-                -- Conform will run multiple formatters sequentially
-                python = { "black", "isort" },
-                -- Use a sub-list to run only the first available formatter
-                javascript = { { "prettierd", "prettier" } },
-                html = { { "prettierd", "prettier" } },
-                css = { { "prettierd", "prettier" } },
-                xml = { { "xmlformatter" } },
-                c = { { "clangd", "clang-format" } },
-            },
-        })
-
-        vim.keymap.set("n", "<F3>", [[<Cmd>lua require("conform").format()<CR>]])
-    end
-},
--- }}}
-
--- {{{ lazygit
-{
-    "kdheepak/lazygit.nvim",
-    lazy = true,
-    cmd = {
-        "LazyGit",
-        "LazyGitConfig",
-        "LazyGitCurrentFile",
-        "LazyGitFilter",
-        "LazyGitFilterCurrentFile",
+require("conform").setup({
+    formatters_by_ft = {
+        lua = { "stylua" },
+        python = { "black", "isort" },
+        javascript = { { "prettierd", "prettier" } },
+        html = { { "prettierd", "prettier" } },
+        css = { { "prettierd", "prettier" } },
+        xml = { { "xmlformatter" } },
+        c = { { "clangd", "clang-format" } },
     },
-    -- optional for floating window border decoration
-    dependencies = {
-        "nvim-lua/plenary.nvim",
-    },
-    -- setting the keybinding for LazyGit with 'keys' is recommended in
-    -- order to load the plugin when the command is run for the first time
-    keys = {
-        { "<leader>lg", "<cmd>LazyGit<cr>", desc = "LazyGit" }
-    }
-},
+})
+
+vim.keymap.set("n", "<F3>", [[<Cmd>lua require("conform").format()<CR>]])
 -- }}}
-
-}) -- lazy setup
-
