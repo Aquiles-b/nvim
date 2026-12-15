@@ -267,11 +267,6 @@ lazy.setup({
     end
 },
 -- }}}
--- {{{ rainbow-delimiters
-{
-    -- '/HiPhish/rainbow-delimiters.nvim',
-},
--- }}}
 
 -- Navigation --
 -- {{{ Telescope
@@ -418,14 +413,6 @@ lazy.setup({
     end,
 },
 --}}}
--- {{{ symbols-outline
-{
-    "hedyhli/outline.nvim",
-    config = function()
-        require("outline").setup {}
-    end,    
-},
--- }}}
 
 -- Auto actions --
 -- {{{ nvim-comment
@@ -458,59 +445,6 @@ lazy.setup({
         quickfile = { enabled = true },
         words = { enabled = true },
 
-    },
-},
--- }}}
-
--- Claude code
--- {{{ claudecode
--- {
---     "coder/claudecode.nvim",
---     cond = ai_enabled,
---     dependencies = { "folke/snacks.nvim" },
---     lazy = false,
---     config = function()
---         require("claudecode").setup({})
---     end,
--- },
--- }}}
-
--- Avante
--- {{{ avante
-{
-    "yetone/avante.nvim",
-
-    cond = ai_enabled,
-    build = vim.fn.has("win32") ~= 0
-      and "powershell -ExecutionPolicy Bypass -File Build.ps1 -BuildFromSource false"
-      or "make",
-
-    event = "VeryLazy",
-
-    opts = {
-        selection = { hint_display = "none", },
-        provider = "copilot",
-        instructions_file = "avante.md",
-
-        providers = {
-            copilot = {
-                model = "claude-sonnet-5",
-            },
-        },
-    },
-
-    dependencies = {
-        "nvim-lua/plenary.nvim",
-        "MunifTanjim/nui.nvim",
-        "nvim-tree/nvim-web-devicons",
-        {
-            "MeanderingProgrammer/render-markdown.nvim",
-            ft = { "markdown", "Avante" },
-
-            opts = {
-                file_types = { "markdown", "Avante" },
-            },
-        },
     },
 },
 -- }}}
@@ -575,80 +509,67 @@ dependencies = {
         -- }}}
 
 -- Git ---
-        -- {{{ gitsigns
-        {
-            'lewis6991/gitsigns.nvim',
-            config = function()
-                require('gitsigns').setup {
-                    signs = {
-                        add          = { text = '┃' },
-                        change       = { text = '┃' },
-                        delete       = { text = '_' },
-                        topdelete    = { text = '‾' },
-                        changedelete = { text = '~' },
-                        untracked    = { text = '┆' },
-                    },
-                    signs_staged = {
-                        add          = { text = '┃' },
-                        change       = { text = '┃' },
-                        delete       = { text = '_' },
-                        topdelete    = { text = '‾' },
-                        changedelete = { text = '~' },
-                        untracked    = { text = '┆' },
-                    },
-                    signs_staged_enable = true,
-                    signcolumn = true,
-                    numhl      = false,
-                    linehl     = false,
-                    word_diff  = false,
-                    watch_gitdir = {
-                        follow_files = true
-                    },
-                    auto_attach = true,
-                    attach_to_untracked = false,
-                    current_line_blame = false,
-                    current_line_blame_opts = {
-                        virt_text = true,
-                        virt_text_pos = 'eol',
-                        delay = 1000,
-                        ignore_whitespace = false,
-                        virt_text_priority = 100,
-                        use_focus = true,
-                    },
-                    current_line_blame_formatter = '<author>, <author_time:%R> - <summary>',
-                    sign_priority = 6,
-                    update_debounce = 100,
-                    status_formatter = nil,
-                    max_file_length = 40000,
-                    preview_config = {
-                        style = 'minimal',
-                        relative = 'cursor',
-                        row = 0,
-                        col = 1
-                    },
-                }
-            end,
-        },
-        -- }}}
-        -- }}}
-        -- {{{ Neogit
-            {
-                "NeogitOrg/neogit",
-                lazy = true,
-                dependencies = {
-                    "sindrets/diffview.nvim",
-                    "m00qek/baleia.nvim",
-                    "nvim-telescope/telescope.nvim",
-                },
-                cmd = "Neogit",
+-- {{{ gitsigns
+{
+    'lewis6991/gitsigns.nvim',
+    config = function()
+        require('gitsigns').setup {
+            signs = {
+                add          = { text = '┃' },
+                change       = { text = '┃' },
+                delete       = { text = '_' },
+                topdelete    = { text = '‾' },
+                changedelete = { text = '~' },
+                untracked    = { text = '┆' },
             },
-            -- }}}
-        -- {{{ Diff.nvim
-        {
-            "esmuellert/vscode-diff.nvim",
-            dependencies = { "MunifTanjim/nui.nvim" },
-        },
-        -- }}}
+            signs_staged = {
+                add          = { text = '┃' },
+                change       = { text = '┃' },
+                delete       = { text = '_' },
+                topdelete    = { text = '‾' },
+                changedelete = { text = '~' },
+                untracked    = { text = '┆' },
+            },
+            signs_staged_enable = true,
+            signcolumn = true,
+            numhl      = false,
+            linehl     = false,
+            word_diff  = false,
+            watch_gitdir = {
+                follow_files = true
+            },
+            auto_attach = true,
+            attach_to_untracked = false,
+            current_line_blame = false,
+            current_line_blame_opts = {
+                virt_text = true,
+                virt_text_pos = 'eol',
+                delay = 1000,
+                ignore_whitespace = false,
+                virt_text_priority = 100,
+                use_focus = true,
+            },
+            current_line_blame_formatter = '<author>, <author_time:%R> - <summary>',
+            sign_priority = 6,
+            update_debounce = 100,
+            status_formatter = nil,
+            max_file_length = 40000,
+            preview_config = {
+                style = 'minimal',
+                relative = 'cursor',
+                row = 0,
+                col = 1
+            },
+        }
+    end,
+},
+-- }}}
+-- {{{ Diff.nvim
+-- {
+--     "esmuellert/vscode-diff.nvim",
+--     dependencies = { "MunifTanjim/nui.nvim" },
+-- },
+-- }}}
 
 -- Latex -- 
 -- {{{ Vimtex
@@ -696,27 +617,51 @@ dependencies = {
 },
 -- }}}
 
-        -- {{{ Conform
-        {
-            'stevearc/conform.nvim',
-            config = function ()
-                require("conform").setup({
-                    formatters_by_ft = {
-                        lua = { "stylua" },
-                        -- Conform will run multiple formatters sequentially
-                        python = { "black", "isort" },
-                        -- Use a sub-list to run only the first available formatter
-                        javascript = { { "prettierd", "prettier" } },
-                        html = { { "prettierd", "prettier" } },
-                        css = { { "prettierd", "prettier" } },
-                        xml = { { "xmlformatter" } },
-                        c = { { "clangd", "clang-format" } },
-                    },
-                })
+-- {{{ Conform
+{
+    'stevearc/conform.nvim',
+    config = function ()
+        require("conform").setup({
+            formatters_by_ft = {
+                lua = { "stylua" },
+                -- Conform will run multiple formatters sequentially
+                python = { "black", "isort" },
+                -- Use a sub-list to run only the first available formatter
+                javascript = { { "prettierd", "prettier" } },
+                html = { { "prettierd", "prettier" } },
+                css = { { "prettierd", "prettier" } },
+                xml = { { "xmlformatter" } },
+                c = { { "clangd", "clang-format" } },
+            },
+        })
 
-                vim.keymap.set("n", "<F3>", [[<Cmd>lua require("conform").format()<CR>]])
-            end
-        },
-        -- }}}
+        vim.keymap.set("n", "<F3>", [[<Cmd>lua require("conform").format()<CR>]])
+    end
+},
+-- }}}
+
+-- {{{ lazygit
+{
+    "kdheepak/lazygit.nvim",
+    lazy = true,
+    cmd = {
+        "LazyGit",
+        "LazyGitConfig",
+        "LazyGitCurrentFile",
+        "LazyGitFilter",
+        "LazyGitFilterCurrentFile",
+    },
+    -- optional for floating window border decoration
+    dependencies = {
+        "nvim-lua/plenary.nvim",
+    },
+    -- setting the keybinding for LazyGit with 'keys' is recommended in
+    -- order to load the plugin when the command is run for the first time
+    keys = {
+        { "<leader>lg", "<cmd>LazyGit<cr>", desc = "LazyGit" }
+    }
+},
+-- }}}
+
 }) -- lazy setup
 

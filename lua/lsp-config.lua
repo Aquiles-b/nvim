@@ -142,3 +142,15 @@ end
 require("mason-lspconfig").setup({
     automatic_enable = true,
 })
+
+-- Manual config
+vim.lsp.config("c3_lsp", {
+    cmd = {
+        vim.fn.expand("~/.local/bin/c3-lsp"),
+        "--stdlib-path=" .. vim.env.C3C_LIB,
+    },
+    filetypes = { "c3", "c3i" },
+    root_markers = { "project.json", ".git" },
+})
+
+vim.lsp.enable("c3_lsp")

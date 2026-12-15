@@ -5,10 +5,6 @@ local opts = {noremap = true, silent = true}
 -- replace in selected area
 vim.keymap.set({ "n", "v" }, "©", [[:s/\<<C-r><C-w>\>//gI<Left><Left><Left>]])
 
--- Git 
-map('n', '<leader>gg', ':Neogit<CR>', opts)
-map('n', '<leader>gb', ':Neogit cwd=%:p:h<CR>', opts)
-
 -- Toggle markdown
 map('n', '<leader>tm', ':RenderMarkdown toggle<CR>', opts)
 -- markdown on browser
@@ -114,37 +110,6 @@ map('n', 'gF', '<C-w>gf', opts)
 -- Make J and K part of jumplist
 vim.keymap.set({"n", "v"}, "j", [[v:count ? (v:count >=3 ? "m'" . v:count : "") . "j" : "j"]], { expr = true })
 vim.keymap.set({"n", "v"}, "k", [[v:count ? (v:count >= 3 ? "m'" . v:count : "") . "k" : "k"]], { expr = true })
-
--- Copilot toggle
-vim.g.ai_enabled = true
-
-local function toggle_ai()
-    vim.g.ai_enabled = not vim.g.ai_enabled
-
-    if vim.g.ai_enabled then
-        vim.cmd("Copilot toggle")
-        vim.notify("copilot enabled", vim.log.levels.WARN)
-    else
-        vim.cmd("Copilot toggle")
-        vim.notify("Copilot disable", vim.log.levels.WARN)
-    end
-end
-
-vim.keymap.set("n", "<leader>tc", toggle_ai, {
-    desc = "Toggle AI",
-})
-
--- Claude code -----------------
-map("n", "<leader>ac", "<cmd>ClaudeCode<cr>", { desc = "Toggle Claude" })
-map("n", "<leader>af", "<cmd>ClaudeCodeFocus<cr>", { desc = "Focus Claude" })
-map("n", "<leader>ar", "<cmd>ClaudeCode --resume<cr>", { desc = "Resume Claude" })
-map("n", "<leader>aC", "<cmd>ClaudeCode --continue<cr>", { desc = "Continue Claude" })
-map("n", "<leader>am", "<cmd>ClaudeCodeSelectModel<cr>", { desc = "Select Claude model" })
-map("n", "<leader>ab", "<cmd>ClaudeCodeAdd %<cr>", { desc = "Add current buffer" })
-map("v", "<leader>as", "<cmd>ClaudeCodeSend<cr>", { desc = "Send to Claude" })
-map("n", "<leader>aa", "<cmd>ClaudeCodeDiffAccept<cr>", { desc = "Accept diff" })
-map("n", "<leader>ad", "<cmd>ClaudeCodeDiffDeny<cr>", { desc = "Deny diff" })
-
 
 -- Telescope ------------------------------------------------------------------
 local api = require("nvim-tree.api")
