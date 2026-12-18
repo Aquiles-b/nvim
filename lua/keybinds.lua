@@ -2,6 +2,12 @@ local map = vim.api.nvim_set_keymap
 vim.g.mapleader = ' '
 local opts = {noremap = true, silent = true}
 
+-- multicursor
+vim.keymap.set('n', 'L', function()
+  local ns = vim.api.nvim_create_namespace('nvim.multicursor')
+  vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+end, { desc = 'Limpa multicursores' })
+
 -- replace in selected area
 vim.keymap.set("v", "©", [[:s/\<<C-r><C-w>\>//gI<Left><Left><Left>]])
 
@@ -153,4 +159,4 @@ vim.keymap.set("n", "<leader>ff", function()
 end, opts)
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-vim.keymap.set("n", "<leader>lg", "<cmd>LazyGit<cr>", { desc = "LazyGit" })
+vim.keymap.set("n", "<leader>lg", function() require("lazygit").open() end, { desc = "LazyGit" })

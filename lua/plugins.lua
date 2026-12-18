@@ -72,7 +72,6 @@ local specs = {
     gh("selimacerbas/live-server.nvim"),
     gh("selimacerbas/markdown-preview.nvim"),
 
-    gh("kdheepak/lazygit.nvim"),
 }
 
 if ai_enabled then
@@ -283,6 +282,15 @@ require("snacks").setup({
     bigfile = { enabled = true },
     quickfile = { enabled = true },
     words = { enabled = true },
+    lazygit = {
+        configure = true,
+        config = {
+            os = {
+                edit = require("lazygit").edit_command(),
+                editAtLine = require("lazygit").edit_command({ at_line = true }),
+            },
+        },
+    },
 })
 -- }}}
 
